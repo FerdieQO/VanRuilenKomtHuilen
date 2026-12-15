@@ -1,0 +1,26 @@
+{
+  "name": "van-ruilen-komt-huilen",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test:db": "node --test tests/database.test.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.3",
+    "vite-plugin-pwa": "^2.0.0",
+    "vue-tsc": "^3.4.1"
+  }
+}
