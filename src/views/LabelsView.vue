@@ -2,7 +2,8 @@
 import { ref } from 'vue'
 import { createLabel, deleteLabel, fetchLabels, updateLabel } from '../lib/api'
 import { errorMessage } from '../lib/errors'
-import { visibleLength } from '../lib/text'
+import { validateLabel } from '../lib/text'
+import LabelForm from '../components/LabelForm.vue'
 import { useAutoRefresh } from '../lib/useAutoRefresh'
 import type { Label } from '../lib/types'
 
@@ -10,10 +11,6 @@ const labels = ref<Label[]>([])
 const loading = ref(true)
 const busy = ref(false)
 const error = ref('')
-
-const newText = ref('')
-const newEmoji = ref('')
-const formError = ref('')
 
 const editingId = ref<number | null>(null)
 const editText = ref('')
@@ -32,31 +29,9 @@ async function load() {
 
 useAutoRefresh(load)
 
-/** Controleert de invoer; geeft een foutmelding terug of null. */
-function validate(text: string, emoji: string): string | null {
-  if (!text) return 'Vul een tekst in.'
-  if (text.length > 50) return 'De tekst mag maximaal 50 tekens zijn.'
-  if (emoji && visibleLength(emoji) > 1) return 'Kies maximaal één emoji.'
-  return null
-}
-
-async function add() {
-  const text = newText.value.trim()
-  const emoji = newEmoji.value.trim()
-  formError.value = validate(text, emoji) ?? ''
-  if (formError.value) return
-
-  busy.value = true
-  try {
-    await createLabel(text, emoji || null)
-    newText.value = ''
-    newEmoji.value = ''
-    await load()
-  } catch (err) {
-    formError.value = errorMessage(err)
-  } finally {
-    busy.value = false
-  }
+async function add(text: string, emoji: string | null) {
+  await createLabel(text, emoji)
+  await load()
 }
 
 function startEdit(label: Label) {
@@ -69,7 +44,7 @@ function startEdit(label: Label) {
 async function saveEdit(label: Label) {
   const text = editText.value.trim()
   const emoji = editEmoji.value.trim()
-  error.value = validate(text, emoji) ?? ''
+  error.value = validateLabel(text, emoji) ?? ''
   if (error.value) return
 
   busy.value = true
@@ -106,21 +81,7 @@ async function remove(label: Label) {
       <button class="icon-btn" title="Vernieuwen" aria-label="Vernieuwen" @click="load">↻</button>
     </div>
 
-    <form class="card form" @submit.prevent="add">
-      <div class="label-inputs">
-        <label class="field emoji-field">
-          <span>Emoji</span>
-          <input v-model="newEmoji" placeholder="🙂" aria-label="Emoji (optioneel)" />
-        </label>
-        <label class="field grow">
-          <span>Tekst</span>
-          <input v-model="newText" maxlength="50" placeholder="Bijv. Afwas doen" />
-        </label>
-      </div>
-      <small class="muted">Emoji is optioneel · {{ newText.length }}/50</small>
-      <p v-if="formError" class="notice error">{{ formError }}</p>
-      <button class="btn primary" type="submit" :disabled="busy">Toevoegen</button>
-    </form>
+    <LabelForm class="card" :on-create="add" submit-label="Toevoegen" :disabled="busy" />
 
     <p v-if="error" class="notice error">{{ error }}</p>
     <p v-if="loading" class="muted center">Laden…</p>

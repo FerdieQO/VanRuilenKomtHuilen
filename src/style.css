@@ -624,3 +624,15 @@ button:disabled {
   flex-direction: column;
   gap: 0.5rem;
 }
+
+.picker-new {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 0.8rem;
+}
+
+.picker-subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}

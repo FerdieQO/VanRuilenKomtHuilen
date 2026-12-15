@@ -6,6 +6,7 @@ import LabelPicker from '../components/LabelPicker.vue'
 import {
   acceptTrade,
   addTradeLine,
+  createLabel,
   deleteTrade,
   fetchLabels,
   fetchTrade,
@@ -104,6 +105,14 @@ async function pick(label: Label) {
     await load()
     busy.value = false
   }
+}
+
+/** Nieuw label: opslaan in de gedeelde lijst en direct aan deze kant toevoegen. */
+async function createAndPick(text: string, emoji: string | null) {
+  await createLabel(text, emoji)
+  labels.value = await fetchLabels()
+  const created = labels.value.find((l) => l.text.toLowerCase() === text.toLowerCase())
+  if (created) await pick(created)
 }
 
 // --- Knoppen ----------------------------------------------------------------
@@ -216,6 +225,7 @@ async function onDelete() {
       :loading="labelsLoading"
       :busy="busy"
       :error="pickerError"
+      :on-create="createAndPick"
       @pick="pick"
       @close="pickerFor = null"
     />
