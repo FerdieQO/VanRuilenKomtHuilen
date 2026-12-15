@@ -20,12 +20,12 @@ export function toAppError(error: unknown, httpStatus?: number): AppError {
 
   // Meldingen uit de databasefuncties zijn al in het Nederlands.
   if (e.code === 'P0001') return new AppError(message)
-  if (e.code === '23505') return new AppError('Er bestaat al een label met deze tekst.')
+  if (e.code === '23505') return new AppError('Er bestaat al een ding met deze tekst.')
   if (e.code === '23514') return new AppError('Deze invoer is niet geldig.')
   if (e.code === 'invalid_credentials' || /invalid login credentials/i.test(message)) {
     return new AppError('E-mailadres of wachtwoord klopt niet.')
   }
-  if (status === 401) return new AppError('Je sessie is verlopen. Log opnieuw in.')
+  if (status === 401) return new AppError('Je inlog is verlopen. Log opnieuw in.')
 
   const isNetworkError =
     status === 0 ||

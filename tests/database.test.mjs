@@ -96,7 +96,7 @@ test('labels: directe schrijfacties op sessies zijn niet toegestaan', async () =
 })
 
 test('sessie aanmaken: naam verplicht en max 25 tekens', async () => {
-  await expectError(newTrade(FERDIE, '   '), 'Geef de sessie een naam')
+  await expectError(newTrade(FERDIE, '   '), 'Geef het voorstel een naam')
   await expectError(newTrade(FERDIE, 'x'.repeat(26)), 'maximaal 25 tekens')
   const id = await newTrade(FERDIE, 'Weekend')
   const t = await trade(id)
@@ -114,7 +114,7 @@ test('volledige flow: voorstellen, afwijzen, tegenbod, accepteren', async () => 
   await expectError(as(BABE, 'select public.add_trade_line($1, $2, $3)', [id, pizza, BABE]), 'niet aan de beurt')
 
   // Lege deal kan niet worden voorgesteld.
-  await expectError(as(FERDIE, 'select public.propose_trade($1)', [id]), 'minstens één label')
+  await expectError(as(FERDIE, 'select public.propose_trade($1)', [id]), 'minstens één ding')
 
   // Ferdie vult beide kanten; hetzelfde label nogmaals = aantal +1.
   await as(FERDIE, 'select public.add_trade_line($1, $2, $3)', [id, pizza, FERDIE])
@@ -156,7 +156,7 @@ test('volledige flow: voorstellen, afwijzen, tegenbod, accepteren', async () => 
   assert.equal(t.proposed_by, null)
 
   // Ferdie kan het oude voorstel nu niet meer intrekken.
-  await expectError(as(FERDIE, 'select public.withdraw_trade($1)', [id]), 'geen voorstel om in te trekken')
+  await expectError(as(FERDIE, 'select public.withdraw_trade($1)', [id]), 'geen deal om in te trekken')
 
   await as(BABE, 'select public.propose_trade($1)', [id])
   t = await trade(id)
@@ -169,7 +169,7 @@ test('volledige flow: voorstellen, afwijzen, tegenbod, accepteren', async () => 
   assert.equal(t.status, 'accepted')
   assert.equal(t.turn_user_id, null)
   await expectError(as(FERDIE, 'select public.add_trade_line($1, $2, $3)', [id, pizza, FERDIE]), 'al bereikt')
-  await expectError(as(BABE, 'select public.withdraw_trade($1)', [id]), 'geen voorstel om in te trekken')
+  await expectError(as(BABE, 'select public.withdraw_trade($1)', [id]), 'geen deal om in te trekken')
 })
 
 test('intrekken: alleen de voorsteller, bij voorgesteld en afgewezen', async () => {
@@ -220,7 +220,7 @@ test('verwijderen: alleen de maker, ook na een bereikte deal', async () => {
   await as(BABE, 'select public.propose_trade($1)', [id])
   await as(FERDIE, 'select public.accept_trade($1)', [id])
 
-  await expectError(as(FERDIE, 'select public.delete_trade($1)', [id]), 'Alleen degene die de sessie heeft aangemaakt')
+  await expectError(as(FERDIE, 'select public.delete_trade($1)', [id]), 'Alleen degene die het voorstel heeft aangemaakt')
   await as(BABE, 'select public.delete_trade($1)', [id])
   assert.equal(await trade(id), undefined)
   assert.equal((await lines(id)).length, 0)

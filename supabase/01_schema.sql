@@ -148,7 +148,7 @@ declare
 begin
   select * into v_trade from public.trades where id = p_trade_id for update;
   if not found then
-    perform private.fail('Deze sessie bestaat niet meer.');
+    perform private.fail('Dit voorstel bestaat niet meer.');
   end if;
   return v_trade;
 end;
@@ -202,7 +202,7 @@ declare
   v_id   bigint;
 begin
   if char_length(v_name) = 0 then
-    perform private.fail('Geef de sessie een naam.');
+    perform private.fail('Geef het voorstel een naam.');
   elsif char_length(v_name) > 25 then
     perform private.fail('De naam mag maximaal 25 tekens zijn.');
   end if;
@@ -237,7 +237,7 @@ begin
 
   select * into v_label from public.labels where id = p_label_id;
   if not found then
-    perform private.fail('Dit label bestaat niet meer.');
+    perform private.fail('Dit ding bestaat niet meer.');
   end if;
 
   select * into v_line
@@ -277,7 +277,7 @@ declare
 begin
   select trade_id into v_trade_id from public.trade_lines where id = p_line_id;
   if v_trade_id is null then
-    perform private.fail('Deze regel bestaat niet meer. Vernieuw de sessie.');
+    perform private.fail('Deze regel bestaat niet meer. Vernieuw het voorstel.');
   end if;
 
   v_trade := private.lock_trade(v_trade_id);
@@ -311,7 +311,7 @@ begin
   elsif v_trade.turn_user_id is distinct from v_me then
     perform private.fail('Je bent niet aan de beurt.');
   elsif not exists (select 1 from public.trade_lines where trade_id = p_trade_id) then
-    perform private.fail('Een deal moet minstens één label bevatten.');
+    perform private.fail('Een deal moet minstens één ding bevatten.');
   end if;
 
   update public.trades
@@ -335,7 +335,7 @@ declare
   v_trade public.trades := private.lock_trade(p_trade_id);
 begin
   if v_trade.status <> 'proposed' then
-    perform private.fail('Er staat geen voorstel open om te accepteren.');
+    perform private.fail('Er staat geen deal open om te accepteren.');
   elsif v_trade.turn_user_id is distinct from v_me then
     perform private.fail('Je bent niet aan de beurt.');
   end if;
@@ -358,7 +358,7 @@ declare
   v_trade public.trades := private.lock_trade(p_trade_id);
 begin
   if v_trade.status <> 'proposed' then
-    perform private.fail('Er staat geen voorstel open om af te wijzen.');
+    perform private.fail('Er staat geen deal open om af te wijzen.');
   elsif v_trade.turn_user_id is distinct from v_me then
     perform private.fail('Je bent niet aan de beurt.');
   end if;
@@ -381,7 +381,7 @@ declare
   v_trade public.trades := private.lock_trade(p_trade_id);
 begin
   if v_trade.status not in ('proposed', 'rejected') then
-    perform private.fail('Er is geen voorstel om in te trekken.');
+    perform private.fail('Er is geen deal om in te trekken.');
   elsif v_trade.proposed_by is distinct from v_me then
     perform private.fail('Alleen degene die de deal voorstelde kan hem intrekken.');
   end if;
@@ -404,7 +404,7 @@ declare
   v_trade public.trades := private.lock_trade(p_trade_id);
 begin
   if v_trade.created_by <> v_me then
-    perform private.fail('Alleen degene die de sessie heeft aangemaakt kan hem verwijderen.');
+    perform private.fail('Alleen degene die het voorstel heeft aangemaakt kan het verwijderen.');
   end if;
 
   delete from public.trades where id = p_trade_id;

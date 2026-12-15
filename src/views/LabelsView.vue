@@ -60,7 +60,7 @@ async function saveEdit(label: Label) {
 }
 
 async function remove(label: Label) {
-  if (!window.confirm(`Label '${label.text}' verwijderen? Bestaande sessies houden dit label.`)) return
+  if (!window.confirm(`Ding '${label.text}' verwijderen? Bestaande voorstellen houden dit ding.`)) return
   busy.value = true
   error.value = ''
   try {
@@ -77,7 +77,7 @@ async function remove(label: Label) {
 <template>
   <main class="page">
     <div class="page-head">
-      <h1>Labels</h1>
+      <h1>Dingen</h1>
       <button class="icon-btn" title="Vernieuwen" aria-label="Vernieuwen" @click="load">↻</button>
     </div>
 
@@ -85,7 +85,7 @@ async function remove(label: Label) {
 
     <p v-if="error" class="notice error">{{ error }}</p>
     <p v-if="loading" class="muted center">Laden…</p>
-    <p v-else-if="labels.length === 0" class="muted center">Nog geen labels.</p>
+    <p v-else-if="labels.length === 0" class="muted center">Nog geen dingen.</p>
 
     <ul class="label-list">
       <li v-for="label in labels" :key="label.id" class="label-row">

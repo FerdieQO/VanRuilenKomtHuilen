@@ -35,8 +35,21 @@ const error = ref('')
 
 const myId = computed(() => session.me!.id)
 const otherId = computed(() => session.other!.id)
-const myLines = computed(() => lines.value.filter((l) => l.offered_by === myId.value))
-const otherLines = computed(() => lines.value.filter((l) => l.offered_by === otherId.value))
+/** Naam zoals de app hem toont: je eigen voornaam, of 'Babe' voor de ander. */
+function displayName(userId: string): string {
+  return userId === myId.value ? session.me!.first_name : OTHER_NAME
+}
+
+/** Het aanbod van de maker van het voorstel staat altijd eerst (links). */
+const panels = computed(() => {
+  if (!trade.value) return []
+  const order = trade.value.created_by === myId.value ? [myId.value, otherId.value] : [otherId.value, myId.value]
+  return order.map((userId) => ({
+    userId,
+    title: `Aanbod van ${displayName(userId)}`,
+    lines: lines.value.filter((l) => l.offered_by === userId),
+  }))
+})
 const actions = computed(() => (trade.value ? tradeActions(trade.value, lines.value.length, myId.value) : null))
 const hint = computed(() => (trade.value ? tradeHint(trade.value, lines.value.length, myId.value) : ''))
 
@@ -75,9 +88,7 @@ const labels = ref<Label[]>([])
 const labelsLoading = ref(false)
 const pickerError = ref('')
 
-const pickerTitle = computed(() =>
-  pickerFor.value === myId.value ? `Aanbod van ${session.me!.first_name}` : `Aanbod van ${OTHER_NAME}`,
-)
+const pickerTitle = computed(() => (pickerFor.value ? `Aanbod van ${displayName(pickerFor.value)}` : ''))
 
 async function openPicker(offeredBy: string) {
   pickerFor.value = offeredBy
@@ -135,7 +146,7 @@ function onChangeQuantity(line: TradeLine, quantity: number) {
 
 async function onDelete() {
   if (!trade.value) return
-  if (!window.confirm(`Sessie '${trade.value.name}' verwijderen? Dit kan niet ongedaan worden gemaakt.`)) return
+  if (!window.confirm(`Voorstel '${trade.value.name}' verwijderen? Dit kan niet ongedaan worden gemaakt.`)) return
   busy.value = true
   error.value = ''
   try {
@@ -153,14 +164,14 @@ async function onDelete() {
 <template>
   <main class="page">
     <div class="page-head">
-      <RouterLink to="/" class="back">← Sessies</RouterLink>
+      <RouterLink to="/" class="back">← Voorstellen</RouterLink>
       <button class="icon-btn" title="Vernieuwen" aria-label="Vernieuwen" @click="load">↻</button>
     </div>
 
     <p v-if="loading" class="muted center">Laden…</p>
 
     <div v-else-if="notFound" class="notice">
-      Deze sessie bestaat niet meer. <RouterLink to="/">Terug naar sessies</RouterLink>
+      Dit voorstel bestaat niet meer. <RouterLink to="/">Terug naar voorstellen</RouterLink>
     </div>
 
     <template v-else-if="trade && actions">
@@ -181,19 +192,13 @@ async function onDelete() {
 
         <div class="offers">
           <OfferPanel
-            :title="`Aanbod van ${session.me!.first_name}`"
-            :lines="myLines"
+            v-for="panel in panels"
+            :key="panel.userId"
+            :title="panel.title"
+            :lines="panel.lines"
             :editable="actions.canEdit"
             :busy="busy"
-            @add="openPicker(myId)"
-            @change="onChangeQuantity"
-          />
-          <OfferPanel
-            :title="`Aanbod van ${OTHER_NAME}`"
-            :lines="otherLines"
-            :editable="actions.canEdit"
-            :busy="busy"
-            @add="openPicker(otherId)"
+            @add="openPicker(panel.userId)"
             @change="onChangeQuantity"
           />
         </div>

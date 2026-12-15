@@ -1,6 +1,6 @@
 # Van ruilen komt huilen
 
-Een kleine web-app (PWA) waarmee twee vaste personen labels met elkaar ruilen, naar
+Een kleine web-app (PWA) waarmee twee vaste personen dingen met elkaar ruilen, naar
 voorbeeld van het ruilvenster uit OldSchool RuneScape. Asynchroon: je ziet wijzigingen
 van de ander zodra je de app opent of op ↻ drukt.
 
@@ -10,20 +10,26 @@ van de ander zodra je de app opent of op ↻ drukt.
 
 ## Hoe het werkt
 
-### Labels
-- Gedeelde lijst, beide gebruikers beheren hem (toevoegen, wijzigen, verwijderen).
+### Dingen
+
+In de code en database heten ze `labels`; in de app altijd "ding" / "dingen".
+
+- Gedeelde lijst, beide gebruikers beheren hem (toevoegen, wijzigen, verwijderen), ook direct vanuit een voorstel via "+ Ding".
 - Tekst van maximaal 50 tekens, optioneel één emoji. Een tekst mag maar één keer voorkomen.
 - Volgorde: zoals ze zijn toegevoegd.
-- Een label in een sessie is een kopie: als je het label later wijzigt of verwijdert,
-  blijft het in bestaande sessies staan zoals het was.
+- Een ding in een voorstel is een kopie: als je het ding later wijzigt of verwijdert,
+  blijft het in bestaande voorstellen staan zoals het was.
 
-### Sessies
-- De maker kiest een naam (maximaal 25 tekens). Er kunnen meerdere sessies tegelijk lopen.
-- Links staat altijd jouw eigen aanbod ("Aanbod van ⟨jouw voornaam⟩"), rechts dat van de ander
-  ("Aanbod van Babe").
-- Hetzelfde label nogmaals toevoegen verhoogt het aantal. Een aantal boven 1 wordt als `3x` getoond.
+### Voorstellen
+
+In de code en database heten ze `trades`; in de app altijd "voorstel" / "voorstellen".
+
+- De maker kiest een naam (maximaal 25 tekens). Er kunnen meerdere voorstellen tegelijk lopen.
+- Links staat altijd het aanbod van degene die het voorstel heeft aangemaakt. Je eigen aanbod
+  heet "Aanbod van ⟨jouw voornaam⟩", dat van de ander "Aanbod van Babe".
+- Hetzelfde ding nogmaals toevoegen verhoogt het aantal. Een aantal boven 1 wordt als `3x` getoond.
 - Eén kant mag leeg zijn; een volledig lege deal kan niet worden voorgesteld.
-- Alleen de maker kan een sessie verwijderen (in elke status, na bevestiging).
+- Alleen de maker kan een voorstel verwijderen (in elke status, na bevestiging).
 
 ### Statussen en beurten
 
@@ -37,7 +43,7 @@ van de ander zodra je de app opent of op ↻ drukt.
 - Elke wijziging zet de status terug op **Deal in opzet**, met de wijziger aan de beurt.
 - Intrekken zet de status terug op **Deal in opzet**, met de voorsteller aan de beurt.
 - Kleuren: groen = bereikt, rood = afgewezen, oranje = de rest.
-- Het overzicht toont per sessie "Jij bent aan de beurt", "Babe is aan de beurt" of "Deal!".
+- Het overzicht toont per voorstel "Jij bent aan de beurt", "Babe is aan de beurt" of "Deal!".
 
 De regels worden afgedwongen in de database (`supabase/01_schema.sql`); de app gebruikt
 dezelfde regels alleen om knoppen aan of uit te zetten (`src/lib/tradeRules.ts`).
@@ -90,7 +96,7 @@ tests/                     databasetests (node:test + PGlite)
 src/lib/api.ts             alle Supabase-aanroepen
 src/lib/tradeRules.ts      statusteksten, kleuren en welke knoppen actief zijn
 src/lib/session.ts         ingelogde gebruiker en profielen
-src/views/                 Inloggen, Sessies, Ruilvenster, Labels
+src/views/                 Inloggen, Voorstellen, Ruilvenster, Dingen
 ```
 
 ## Goed om te weten

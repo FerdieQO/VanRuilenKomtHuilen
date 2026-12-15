@@ -45,6 +45,6 @@ const emit = defineEmits<{
       </li>
     </ul>
     <p v-if="lines.length === 0" class="panel-empty">Nog niets</p>
-    <button v-if="editable" class="add-btn" :disabled="busy" @click="emit('add')">+ Label</button>
+    <button v-if="editable" class="add-btn" :disabled="busy" @click="emit('add')">+ Ding</button>
   </section>
 </template>

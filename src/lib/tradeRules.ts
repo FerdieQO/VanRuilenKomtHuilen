@@ -56,7 +56,7 @@ export function tradeHint(trade: Trade, lineCount: number, myId: string): string
     case 'draft':
       if (!myTurn) return `${OTHER_NAME} is de deal nog aan het opstellen.`
       return lineCount === 0
-        ? "Voeg labels toe en druk op 'Deal!' om de deal voor te stellen."
+        ? "Voeg dingen toe en druk op 'Deal!' om de deal voor te stellen."
         : "Tevreden? Druk op 'Deal!' om de deal voor te stellen."
     case 'proposed':
       return myTurn

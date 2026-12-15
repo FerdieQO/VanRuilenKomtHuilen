@@ -41,9 +41,9 @@ onMounted(() => {
         <span class="brand"><span class="brand-full">Van ruilen komt huilen</span><span class="brand-short">Ruilen</span></span>
         <nav class="tabs">
           <RouterLink to="/" class="tab" :class="{ active: $route.name === 'trades' || $route.name === 'trade' }">
-            Sessies
+            Voorstellen
           </RouterLink>
-          <RouterLink to="/labels" class="tab" active-class="active">Labels</RouterLink>
+          <RouterLink to="/dingen" class="tab" active-class="active">Dingen</RouterLink>
         </nav>
         <button class="link-btn" @click="signOut">Uitloggen</button>
       </div>

@@ -49,7 +49,7 @@ function closeForm() {
 async function submit() {
   const trimmed = name.value.trim()
   if (!trimmed) {
-    formError.value = 'Geef de sessie een naam.'
+    formError.value = 'Geef het voorstel een naam.'
     return
   }
   busy.value = true
@@ -68,13 +68,13 @@ async function submit() {
 <template>
   <main class="page">
     <div class="page-head">
-      <h1>Sessies</h1>
+      <h1>Voorstellen</h1>
       <button class="icon-btn" title="Vernieuwen" aria-label="Vernieuwen" @click="load">↻</button>
     </div>
 
     <form v-if="showForm" class="card form" @submit.prevent="submit">
       <label class="field">
-        <span>Naam van de sessie</span>
+        <span>Naam van het voorstel</span>
         <input ref="nameInput" v-model="name" maxlength="25" placeholder="Bijv. Weekendklusjes" />
         <small class="muted">{{ name.length }}/25</small>
       </label>
@@ -84,12 +84,12 @@ async function submit() {
         <button class="btn ghost" type="button" @click="closeForm">Annuleren</button>
       </div>
     </form>
-    <button v-else class="btn primary block" @click="openForm">+ Nieuwe sessie</button>
+    <button v-else class="btn primary block" @click="openForm">+ Nieuw voorstel</button>
 
     <p v-if="error" class="notice error">{{ error }}</p>
     <p v-else-if="loading" class="muted center">Laden…</p>
     <p v-else-if="trades.length === 0" class="muted center">
-      Nog geen sessies. Maak je eerste ruilsessie aan.
+      Nog geen voorstellen. Maak je eerste voorstel aan.
     </p>
 
     <ul class="trade-list">
