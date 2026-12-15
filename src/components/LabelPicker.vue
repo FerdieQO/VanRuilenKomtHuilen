@@ -23,7 +23,7 @@ const emit = defineEmits<{
     <div class="sheet" role="dialog" aria-modal="true" :aria-label="title">
       <div class="sheet-head">
         <h2>{{ title }}</h2>
-        <button class="btn ghost small" @click="emit('close')">Klaar</button>
+        <button class="btn ghost small" @click="emit('close')">Sluiten</button>
       </div>
       <LabelForm class="picker-new" :on-create="onCreate" submit-label="Nieuw ding toevoegen" :disabled="busy" />
       <p v-if="error" class="notice error">{{ error }}</p>

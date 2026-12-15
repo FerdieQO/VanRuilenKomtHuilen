@@ -110,6 +110,7 @@ async function pick(label: Label) {
   pickerError.value = ''
   try {
     await addTradeLine(props.id, label.id, offeredBy)
+    pickerFor.value = null // gelukt: popup dicht, terug naar het voorstel
   } catch (err) {
     pickerError.value = errorMessage(err)
   } finally {
