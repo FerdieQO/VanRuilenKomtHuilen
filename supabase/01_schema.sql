@@ -38,6 +38,7 @@ create table public.trades (
   created_by   uuid not null references public.profiles (id),
   turn_user_id uuid references public.profiles (id),  -- null zodra de deal bereikt is
   proposed_by  uuid references public.profiles (id),  -- gevuld bij 'proposed' en 'rejected'
+  ever_proposed boolean not null default false,        -- al eens voorgesteld?
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
@@ -137,6 +138,17 @@ begin
 end;
 $$;
 
+-- Mag p_me (de niet-maker) alvast klaarzetten en voorstellen?
+create function private.can_prepare(p_trade public.trades, p_me uuid)
+returns boolean
+language sql
+immutable
+as $$
+  select p_trade.status = 'draft'
+     and not p_trade.ever_proposed
+     and p_trade.created_by <> p_me;
+$$;
+
 -- Haalt een sessie op en vergrendelt de rij tot het einde van de transactie.
 create function private.lock_trade(p_trade_id bigint)
 returns public.trades
@@ -154,10 +166,13 @@ begin
 end;
 $$;
 
--- Controleert of jij de regels van deze sessie nu mag aanpassen.
--- Mag bij 'draft' en 'rejected' als jij aan de beurt bent.
-create function private.assert_can_edit(p_trade public.trades, p_me uuid)
-returns void
+-- Controleert of jij een regel aan de kant van p_offered_by nu mag aanpassen.
+-- * Wie aan de beurt is mag bij 'draft' en 'rejected' beide kanten aanpassen.
+-- * Zolang het voorstel nog nooit is voorgesteld, mag de niet-maker alvast dingen
+--   aan zijn eigen kant klaarzetten; de maker blijft dan aan de beurt.
+-- Geeft true terug bij zo'n klaarzet-wijziging (de beurt verandert dan niet).
+create function private.assert_can_edit(p_trade public.trades, p_me uuid, p_offered_by uuid)
+returns boolean
 language plpgsql
 set search_path = ''
 as $$
@@ -166,20 +181,32 @@ begin
     perform private.fail('Deze deal is al bereikt en kan niet meer worden aangepast.');
   elsif p_trade.status = 'proposed' then
     perform private.fail('Deze deal is voorgesteld. Wijs hem eerst af (of trek hem in) voordat je iets aanpast.');
-  elsif p_trade.turn_user_id is distinct from p_me then
+  elsif p_trade.turn_user_id = p_me then
+    return false;
+  elsif private.can_prepare(p_trade, p_me) then
+    if p_offered_by is distinct from p_me then
+      perform private.fail('Je kunt alleen dingen aan je eigen kant klaarzetten.');
+    end if;
+    return true;
+  else
     perform private.fail('Je bent niet aan de beurt.');
   end if;
+  return false;
 end;
 $$;
 
 -- Na elke wijziging aan de regels: terug naar 'draft' met de wijziger aan de beurt.
-create function private.mark_changed(p_trade_id bigint, p_me uuid)
+-- Bij klaarzetten (p_prepare) verandert alleen updated_at.
+create function private.mark_changed(p_trade_id bigint, p_me uuid, p_prepare boolean)
 returns void
 language sql
 set search_path = ''
 as $$
   update public.trades
-     set status = 'draft', turn_user_id = p_me, proposed_by = null, updated_at = now()
+     set status = 'draft',
+         turn_user_id = case when p_prepare then turn_user_id else p_me end,
+         proposed_by = case when p_prepare then proposed_by else null end,
+         updated_at = now()
    where id = p_trade_id;
 $$;
 
@@ -228,8 +255,8 @@ declare
   v_trade public.trades := private.lock_trade(p_trade_id);
   v_label public.labels;
   v_line  public.trade_lines;
+  v_prepare boolean := private.assert_can_edit(v_trade, v_me, p_offered_by);
 begin
-  perform private.assert_can_edit(v_trade, v_me);
 
   if not exists (select 1 from public.profiles where id = p_offered_by) then
     perform private.fail('Onbekende gebruiker.');
@@ -259,7 +286,7 @@ begin
     values (p_trade_id, p_offered_by, v_label.id, v_label.text, v_label.emoji);
   end if;
 
-  perform private.mark_changed(p_trade_id, v_me);
+  perform private.mark_changed(p_trade_id, v_me, v_prepare);
 end;
 $$;
 
@@ -272,16 +299,18 @@ set search_path = ''
 as $$
 declare
   v_me       uuid := private.current_user_id();
-  v_trade_id bigint;
-  v_trade    public.trades;
+  v_trade_id   bigint;
+  v_offered_by uuid;
+  v_trade      public.trades;
+  v_prepare    boolean;
 begin
-  select trade_id into v_trade_id from public.trade_lines where id = p_line_id;
+  select trade_id, offered_by into v_trade_id, v_offered_by from public.trade_lines where id = p_line_id;
   if v_trade_id is null then
     perform private.fail('Deze regel bestaat niet meer. Vernieuw het voorstel.');
   end if;
 
   v_trade := private.lock_trade(v_trade_id);
-  perform private.assert_can_edit(v_trade, v_me);
+  v_prepare := private.assert_can_edit(v_trade, v_me, v_offered_by);
 
   if p_quantity is null or p_quantity < 0 or p_quantity > 999 then
     perform private.fail('Het aantal moet tussen 0 en 999 liggen.');
@@ -291,11 +320,12 @@ begin
     update public.trade_lines set quantity = p_quantity where id = p_line_id;
   end if;
 
-  perform private.mark_changed(v_trade_id, v_me);
+  perform private.mark_changed(v_trade_id, v_me, v_prepare);
 end;
 $$;
 
--- 'Deal!' bij 'draft': voorstellen. Alleen wie aan de beurt is (de laatste wijziger).
+-- 'Deal!' bij 'draft': voorstellen door wie aan de beurt is (de laatste wijziger).
+-- 'Deal voorstellen': zolang het nog nooit is voorgesteld, mag ook de niet-maker voorstellen.
 create function public.propose_trade(p_trade_id bigint)
 returns void
 language plpgsql
@@ -308,7 +338,7 @@ declare
 begin
   if v_trade.status <> 'draft' then
     perform private.fail('Deze deal kan nu niet worden voorgesteld.');
-  elsif v_trade.turn_user_id is distinct from v_me then
+  elsif v_trade.turn_user_id is distinct from v_me and not private.can_prepare(v_trade, v_me) then
     perform private.fail('Je bent niet aan de beurt.');
   elsif not exists (select 1 from public.trade_lines where trade_id = p_trade_id) then
     perform private.fail('Een deal moet minstens één ding bevatten.');
@@ -317,6 +347,7 @@ begin
   update public.trades
      set status = 'proposed',
          proposed_by = v_me,
+         ever_proposed = true,
          turn_user_id = private.other_user_id(v_me),
          updated_at = now()
    where id = p_trade_id;

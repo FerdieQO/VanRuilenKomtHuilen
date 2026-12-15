@@ -35,11 +35,14 @@ In de code en database heten ze `trades`; in de app altijd "voorstel" / "voorste
 
 | Status | Wie mag wijzigen | 'Deal!' | 'Geen deal...' | 'Intrekken' |
 |---|---|---|---|---|
-| Deal in opzet | wie aan de beurt is (eerst de maker) | wie aan de beurt is: voorstellen | – | – |
+| Deal in opzet | wie aan de beurt is (eerst de maker); zie *klaarzetten* | wie aan de beurt is: voorstellen | – | – |
 | Deal voorgesteld | niemand | ontvanger: accepteren | ontvanger: afwijzen | voorsteller |
 | Deal afgewezen | de afwijzer (tegenbod) | – | – | voorsteller |
 | Deal bereikt | niemand (definitief) | – | – | – |
 
+- **Klaarzetten:** zolang een voorstel nog nooit is voorgesteld, mag de niet-maker alvast dingen
+  aan zijn eigen kant toevoegen, aanpassen en weghalen. De maker blijft aan de beurt. De niet-maker
+  kan dan ook voorstellen met de knop **'Deal voorstellen'**; daarna beslist de maker.
 - Elke wijziging zet de status terug op **Deal in opzet**, met de wijziger aan de beurt.
 - Intrekken zet de status terug op **Deal in opzet**, met de voorsteller aan de beurt.
 - Kleuren: groen = bereikt, rood = afgewezen, oranje = de rest.

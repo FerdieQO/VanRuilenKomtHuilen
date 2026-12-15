@@ -196,7 +196,7 @@ async function onDelete() {
             :key="panel.userId"
             :title="panel.title"
             :lines="panel.lines"
-            :editable="actions.canEdit"
+            :editable="panel.userId === myId ? actions.canEditOwnSide : actions.canEditOtherSide"
             :busy="busy"
             @add="openPicker(panel.userId)"
             @change="onChangeQuantity"
@@ -205,7 +205,7 @@ async function onDelete() {
 
         <div class="deal-buttons">
           <button class="btn deal" :disabled="busy || !(actions.canPropose || actions.canAccept)" @click="onDeal">
-            Deal!
+            {{ actions.dealButtonText }}
           </button>
           <button class="btn no-deal" :disabled="busy || !actions.canReject" @click="onNoDeal">
             Geen deal...

@@ -21,6 +21,8 @@ export interface Trade {
   turn_user_id: string | null
   /** Wie de openstaande (of afgewezen) deal voorstelde. */
   proposed_by: string | null
+  /** Al eens voorgesteld? Daarna kan de niet-maker niet meer klaarzetten. */
+  ever_proposed: boolean
   created_at: string
   updated_at: string
 }

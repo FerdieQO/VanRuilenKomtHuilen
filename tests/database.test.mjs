@@ -110,8 +110,8 @@ test('volledige flow: voorstellen, afwijzen, tegenbod, accepteren', async () => 
   const was = await newLabel(FERDIE, 'Was doen', '🧺')
   const id = await newTrade(FERDIE, 'Vrijdag')
 
-  // Alleen de maker mag in eerste instantie wijzigen.
-  await expectError(as(BABE, 'select public.add_trade_line($1, $2, $3)', [id, pizza, BABE]), 'niet aan de beurt')
+  // De niet-maker mag niet aan de kant van de maker komen.
+  await expectError(as(BABE, 'select public.add_trade_line($1, $2, $3)', [id, pizza, FERDIE]), 'eigen kant')
 
   // Lege deal kan niet worden voorgesteld.
   await expectError(as(FERDIE, 'select public.propose_trade($1)', [id]), 'minstens één ding')
@@ -124,8 +124,6 @@ test('volledige flow: voorstellen, afwijzen, tegenbod, accepteren', async () => 
   assert.equal(l.length, 2)
   assert.equal(l[0].quantity, 2)
 
-  // Babe mag niet voorstellen; Ferdie wel.
-  await expectError(as(BABE, 'select public.propose_trade($1)', [id]), 'niet aan de beurt')
   await as(FERDIE, 'select public.propose_trade($1)', [id])
   let t = await trade(id)
   assert.equal(t.status, 'proposed')
@@ -230,4 +228,43 @@ test('verwijderen: alleen de maker, ook na een bereikte deal', async () => {
 test('gebruiker zonder profiel kan niets doen', async () => {
   await db.exec(`insert into auth.users (id, email) values ('33333333-3333-3333-3333-333333333333', 'z@x.nl')`)
   await expectError(newTrade('33333333-3333-3333-3333-333333333333'), 'Je profiel ontbreekt')
+})
+
+test('klaarzetten: niet-maker vult eigen kant en stelt voor zolang nooit voorgesteld', async () => {
+  const fiets = await newLabel(FERDIE, 'Fiets maken', '🚲')
+  const thee = await newLabel(BABE, 'Thee zetten', '🍵')
+  const id = await newTrade(FERDIE, 'Klaarzetten')
+  await as(FERDIE, 'select public.add_trade_line($1, $2, $3)', [id, fiets, FERDIE])
+
+  // Babe zet klaar aan haar eigen kant; Ferdie blijft aan de beurt.
+  await as(BABE, 'select public.add_trade_line($1, $2, $3)', [id, thee, BABE])
+  await as(BABE, 'select public.add_trade_line($1, $2, $3)', [id, thee, BABE])
+  let t = await trade(id)
+  assert.equal(t.status, 'draft')
+  assert.equal(t.turn_user_id, FERDIE)
+  let l = await lines(id)
+  const babeLine = l.find((x) => x.offered_by === BABE)
+  assert.equal(babeLine.quantity, 2)
+
+  // Eigen aantallen aanpassen mag, die van Ferdie niet.
+  await as(BABE, 'select public.set_trade_line_quantity($1, $2)', [babeLine.id, 1])
+  const ferdieLine = l.find((x) => x.offered_by === FERDIE)
+  await expectError(as(BABE, 'select public.set_trade_line_quantity($1, $2)', [ferdieLine.id, 3]), 'eigen kant')
+  assert.equal((await trade(id)).turn_user_id, FERDIE)
+
+  // Babe stelt voor ('Deal voorstellen'); Ferdie beslist.
+  await as(BABE, 'select public.propose_trade($1)', [id])
+  t = await trade(id)
+  assert.equal(t.status, 'proposed')
+  assert.equal(t.proposed_by, BABE)
+  assert.equal(t.turn_user_id, FERDIE)
+  assert.equal(t.ever_proposed, true)
+
+  // Na intrekken staat het weer 'in opzet', maar klaarzetten kan niet meer.
+  await as(BABE, 'select public.withdraw_trade($1)', [id])
+  t = await trade(id)
+  assert.equal(t.status, 'draft')
+  assert.equal(t.turn_user_id, BABE)
+  await expectError(as(FERDIE, 'select public.add_trade_line($1, $2, $3)', [id, fiets, FERDIE]), 'niet aan de beurt')
+  await expectError(as(FERDIE, 'select public.propose_trade($1)', [id]), 'niet aan de beurt')
 })
